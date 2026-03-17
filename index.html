@@ -105,7 +105,7 @@ canvas { display:block; border:1px solid #0c1b2b;
       <button id="menu-btn">MENU</button>
       <button id="track-btn">♪ NOCHE</button>
     </div>
-    <div class="hud-hint">P = pause &nbsp;·&nbsp; M = menu &nbsp;·&nbsp; 1-4 = weapon &nbsp;·&nbsp; F = EMP &nbsp;·&nbsp; ⇧ = music</div>
+    <div class="hud-hint">TAP WEAPON to switch &nbsp;·&nbsp; ⇧ = music</div>
   </div>
 </div>
 <div id="weapon-bar"></div>
@@ -114,24 +114,30 @@ canvas { display:block; border:1px solid #0c1b2b;
   <h1>SECTOR ROJO</h1>
   <div class="sub">Created by Francisco Martinez Checa &nbsp;·&nbsp; March 2026</div>
   <div class="hint">
-    <span>WASD</span> — move &nbsp;&nbsp; <span>MOUSE</span> — aim &nbsp;&nbsp; <span>CLICK</span> — shoot<br><br>
-    <span>SHIFT</span> — dash &nbsp;&nbsp; <span>Q / E</span> — switch weapon
+    <span>LEFT STICK</span> — move &nbsp;&nbsp; <span>RIGHT STICK</span> — aim &amp; shoot<br><br>
+    <span>TAP WEAPON BAR</span> — switch weapon &nbsp;&nbsp; <span>⛶ FS</span> — fullscreen
   </div>
-  <div class="start">— CLICK TO START —</div>
+  <div class="start">— TAP TO START —</div>
 </div>
 <div id="wave-announce"></div>
 
-<!-- Mobile joystick overlay (sits over canvas) -->
+<!-- Mobile controls overlay -->
 <div id="mobile-overlay" style="display:none; position:fixed; inset:0; pointer-events:none; z-index:5;">
-  <!-- Joystick zone — left half -->
-  <div id="joystick-zone" style="position:absolute; left:0; top:0; width:50%; height:100%; pointer-events:auto;"></div>
-  <!-- Shoot zone — right half -->
-  <div id="shoot-zone" style="position:absolute; right:0; top:0; width:50%; height:100%; pointer-events:auto;"></div>
-  <!-- Joystick visual -->
-  <div id="joystick-base" style="display:none; position:absolute; width:100px; height:100px; border-radius:50%; border:2px solid rgba(79,213,255,0.4); background:rgba(79,213,255,0.06); transform:translate(-50%,-50%); pointer-events:none;"></div>
-  <div id="joystick-nub"  style="display:none; position:absolute; width:40px;  height:40px;  border-radius:50%; background:rgba(79,213,255,0.35); transform:translate(-50%,-50%); pointer-events:none;"></div>
-  <!-- EMP button -->
-  <div id="emp-btn" style="display:none; position:absolute; bottom:80px; right:20px; width:60px; height:60px; border-radius:50%; border:2px solid #4fd5ff; background:rgba(79,213,255,0.15); display:flex; align-items:center; justify-content:center; font-size:11px; color:#4fd5ff; font-family:Share Tech Mono,monospace; pointer-events:auto; user-select:none;">EMP</div>
+
+  <!-- LEFT joystick — fixed position bottom-left -->
+  <div id="lj-base" style="position:absolute; bottom:60px; left:60px; width:110px; height:110px; border-radius:50%; border:2px solid rgba(79,213,255,0.35); background:rgba(0,8,22,0.45); transform:translate(-50%,50%); pointer-events:auto; touch-action:none;">
+    <div id="lj-nub" style="position:absolute; width:44px; height:44px; border-radius:50%; background:rgba(79,213,255,0.5); top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none;"></div>
+  </div>
+
+  <!-- RIGHT joystick — fixed position bottom-right -->
+  <div id="rj-base" style="position:absolute; bottom:60px; right:60px; width:110px; height:110px; border-radius:50%; border:2px solid rgba(255,0,85,0.35); background:rgba(0,8,22,0.45); transform:translate(50%,50%); pointer-events:auto; touch-action:none;">
+    <div id="rj-nub" style="position:absolute; width:44px; height:44px; border-radius:50%; background:rgba(255,0,85,0.45); top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none;"></div>
+  </div>
+
+
+
+  <!-- Fullscreen button — top right -->
+  <div id="fs-btn" style="position:absolute; top:10px; right:10px; padding:6px 12px; border:1px solid #0b2d44; background:rgba(0,0,0,0.5); color:#7be1ff; font-family:'Share Tech Mono',monospace; font-size:11px; border-radius:4px; pointer-events:auto; user-select:none;">⛶ FS</div>
 </div>
 
 <script>
@@ -512,6 +518,11 @@ function update() {
     if (mobileKeys.down)  keys['KeyS'] = true; else delete keys['KeyS'];
     if (mobileKeys.left)  keys['KeyA'] = true; else delete keys['KeyA'];
     if (mobileKeys.right) keys['KeyD'] = true; else delete keys['KeyD'];
+    // Right stick sets aim direction
+    if (typeof aimActive !== 'undefined' && aimActive && player) {
+      mouse.x = player.x + aimDx * 200;
+      mouse.y = player.y + aimDy * 200;
+    }
   }
 
   // ── Player movement
@@ -1530,8 +1541,8 @@ function showMainMenu() {
   ov.innerHTML = `<h1>SECTOR ROJO</h1>
     <div class="sub">Created by Francisco Martinez Checa &nbsp;·&nbsp; March 2026</div>
     <div class="hint">
-      <span>WASD</span> — move &nbsp;&nbsp; <span>MOUSE</span> — aim &nbsp;&nbsp; <span>CLICK</span> — shoot<br><br>
-      <span>SPACE</span> — dash &nbsp;&nbsp; <span>1 / 2 / 3 / 4</span> — weapon &nbsp;&nbsp; <span>F</span> — EMP
+      <span>LEFT STICK</span> — move &nbsp;&nbsp; <span>RIGHT STICK</span> — aim &amp; shoot<br><br>
+      <span>TAP WEAPON BAR</span> — switch weapon &nbsp;&nbsp; <span>⛶ FS</span> — fullscreen
     </div>
     <div class="menu-buttons">
       <button id="btn-play">PLAY</button>
@@ -1592,132 +1603,147 @@ if (trackBtn) {
 // ── MOBILE INPUT ────────────────────────────────────────
 const isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 const mobileKeys = { up:false, down:false, left:false, right:false };
-let joystickActive = false;
-let joystickOrigin = { x:0, y:0 };
-let joystickId = null;
+// Right stick aim direction (unit vector)
+let aimDx = 0, aimDy = 0, aimActive = false;
+let ljTouchId = null, rjTouchId = null;
 
 function enableMobileControls() {
-  const overlay = document.getElementById('mobile-overlay');
-  overlay.style.display = 'block';
+  document.getElementById('mobile-overlay').style.display = 'block';
 
-  const jZone   = document.getElementById('joystick-zone');
-  const sZone   = document.getElementById('shoot-zone');
-  const jBase   = document.getElementById('joystick-base');
-  const jNub    = document.getElementById('joystick-nub');
-  const empBtn  = document.getElementById('emp-btn');
-  const DEAD = 10, MAXR = 45;
+  const ljBase = document.getElementById('lj-base');
+  const ljNub  = document.getElementById('lj-nub');
+  const rjBase = document.getElementById('rj-base');
+  const rjNub  = document.getElementById('rj-nub');
 
-  function updateJoystick(cx, cy, tx, ty) {
-    let dx = tx - cx, dy = ty - cy;
-    const dist2 = Math.sqrt(dx*dx+dy*dy);
-    const clamped = Math.min(dist2, MAXR);
-    const nx = dist2 > 0 ? dx/dist2 : 0;
-    const ny = dist2 > 0 ? dy/dist2 : 0;
-    jNub.style.left = (cx + nx*clamped) + 'px';
-    jNub.style.top  = (cy + ny*clamped) + 'px';
-    if (dist2 < DEAD) {
-      mobileKeys.up=mobileKeys.down=mobileKeys.left=mobileKeys.right=false;
-    } else {
-      mobileKeys.up    = ny < -0.3;
-      mobileKeys.down  = ny >  0.3;
-      mobileKeys.left  = nx < -0.3;
-      mobileKeys.right = nx >  0.3;
-    }
+  const fsBtn  = document.getElementById('fs-btn');
+  const MAXR   = 33, DEAD = 8;
+
+  // Get centre of a joystick base element in page coords
+  function baseCenter(el) {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width/2, y: r.top + r.height/2 };
   }
 
-  jZone.addEventListener('touchstart', function(e) {
-    e.preventDefault();
-    const t = e.changedTouches[0];
-    joystickOrigin = { x: t.clientX, y: t.clientY };
-    joystickId = t.identifier;
-    joystickActive = true;
-    jBase.style.left = t.clientX + 'px';
-    jBase.style.top  = t.clientY + 'px';
-    jNub.style.left  = t.clientX + 'px';
-    jNub.style.top   = t.clientY + 'px';
-    jBase.style.display = 'block';
-    jNub.style.display  = 'block';
-  }, { passive: false });
+  function moveNub(nub, base, tx, ty) {
+    const c = baseCenter(base);
+    let dx = tx - c.x, dy = ty - c.y;
+    const d = Math.sqrt(dx*dx+dy*dy);
+    const clamped = Math.min(d, MAXR);
+    const nx = d > 0 ? dx/d : 0, ny = d > 0 ? dy/d : 0;
+    nub.style.left = (50 + nx*clamped/base.offsetWidth*100) + '%';
+    nub.style.top  = (50 + ny*clamped/base.offsetHeight*100) + '%';
+    return { nx, ny, d };
+  }
 
-  jZone.addEventListener('touchmove', function(e) {
+  // ── LEFT joystick ──────────────────────────────────────
+  ljBase.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    if (ljTouchId !== null) return;
+    ljTouchId = e.changedTouches[0].identifier;
+  }, { passive:false });
+
+  ljBase.addEventListener('touchmove', function(e) {
     e.preventDefault();
     for (const t of e.changedTouches) {
-      if (t.identifier === joystickId) {
-        updateJoystick(joystickOrigin.x, joystickOrigin.y, t.clientX, t.clientY);
-      }
-    }
-  }, { passive: false });
-
-  jZone.addEventListener('touchend', function(e) {
-    e.preventDefault();
-    for (const t of e.changedTouches) {
-      if (t.identifier === joystickId) {
-        joystickActive = false; joystickId = null;
+      if (t.identifier !== ljTouchId) continue;
+      const { nx, ny, d } = moveNub(ljNub, ljBase, t.clientX, t.clientY);
+      if (d < DEAD) {
         mobileKeys.up=mobileKeys.down=mobileKeys.left=mobileKeys.right=false;
-        jBase.style.display = 'none';
-        jNub.style.display  = 'none';
+      } else {
+        mobileKeys.up    = ny < -0.3;
+        mobileKeys.down  = ny >  0.3;
+        mobileKeys.left  = nx < -0.3;
+        mobileKeys.right = nx >  0.3;
       }
     }
-  }, { passive: false });
+  }, { passive:false });
 
-  // Right side: touch to aim and shoot
-  sZone.addEventListener('touchstart', function(e) {
+  ljBase.addEventListener('touchend', function(e) {
     e.preventDefault();
-    const t = e.changedTouches[0];
-    const r = canvas.getBoundingClientRect();
-    const scaleX = W / r.width, scaleY = H / r.height;
-    mouse.x = (t.clientX - r.left) * scaleX;
-    mouse.y = (t.clientY - r.top)  * scaleY;
-    shootHeld = true;
-  }, { passive: false });
-
-  sZone.addEventListener('touchmove', function(e) {
-    e.preventDefault();
-    const t = e.changedTouches[0];
-    const r = canvas.getBoundingClientRect();
-    const scaleX = W / r.width, scaleY = H / r.height;
-    mouse.x = (t.clientX - r.left) * scaleX;
-    mouse.y = (t.clientY - r.top)  * scaleY;
-  }, { passive: false });
-
-  sZone.addEventListener('touchend', function(e) {
-    e.preventDefault();
-    if (e.touches.length === 0) shootHeld = false;
-  }, { passive: false });
-
-  // EMP button
-  empBtn.addEventListener('touchstart', function(e) {
-    e.preventDefault();
-    if (gameState === 'playing' && empCharges > 0 && !empActive) {
-      empCharges--;
-      const a = ang(player.x, player.y, mouse.x, mouse.y);
-      bullets.push({ x:player.x+Math.cos(a)*20, y:player.y+Math.sin(a)*20,
-        vx:Math.cos(a)*5, vy:Math.sin(a)*5, owner:'player', life:180, emp:true, color:'#4fd5ff' });
-      spawnParticles(player.x, player.y, '#4fd5ff', 10, 4);
+    for (const t of e.changedTouches) {
+      if (t.identifier !== ljTouchId) continue;
+      ljTouchId = null;
+      ljNub.style.left = ljNub.style.top = '50%';
+      mobileKeys.up=mobileKeys.down=mobileKeys.left=mobileKeys.right=false;
     }
-  }, { passive: false });
+  }, { passive:false });
+  ljBase.addEventListener('touchcancel', ljBase.ontouchend, { passive:false });
+
+  // ── RIGHT joystick — aims and shoots ──────────────────
+  rjBase.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    if (rjTouchId !== null) return;
+    rjTouchId = e.changedTouches[0].identifier;
+    const { nx, ny, d } = moveNub(rjNub, rjBase, e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    if (d >= DEAD) { aimDx=nx; aimDy=ny; aimActive=true; shootHeld=true; }
+  }, { passive:false });
+
+  rjBase.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier !== rjTouchId) continue;
+      const { nx, ny, d } = moveNub(rjNub, rjBase, t.clientX, t.clientY);
+      if (d >= DEAD) { aimDx=nx; aimDy=ny; aimActive=true; shootHeld=true; }
+      else { aimActive=false; shootHeld=false; }
+    }
+  }, { passive:false });
+
+  rjBase.addEventListener('touchend', function(e) {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier !== rjTouchId) continue;
+      rjTouchId = null;
+      rjNub.style.left = rjNub.style.top = '50%';
+      aimActive=false; shootHeld=false;
+    }
+  }, { passive:false });
+
+
+
+  // Fullscreen button
+  fsBtn.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen).call(el);
+      fsBtn.textContent = '✕ FS';
+    } else {
+      (document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen).call(document);
+      fsBtn.textContent = '⛶ FS';
+    }
+  }, { passive:false });
+  fsBtn.addEventListener('click', function() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen).call(el);
+      fsBtn.textContent = '✕ FS';
+    } else {
+      (document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen).call(document);
+      fsBtn.textContent = '⛶ FS';
+    }
+  });
 
   // Make weapon bar tappable
   document.getElementById('weapon-bar').style.pointerEvents = 'auto';
   document.getElementById('weapon-bar').style.cursor = 'pointer';
+
+  // On any touch: resume AudioContext if suspended (mobile browsers require gesture)
+  document.addEventListener('touchstart', function resumeAudio() {
+    if (musicCtx && musicCtx.state === 'suspended') musicCtx.resume();
+    // Also try fullscreen on first touch
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||function(){}).call(el);
+    }
+  }, { passive: true });
 }
 
 
 
-// Show/hide EMP button based on wave
-function updateEmpBtn() {
-  const btn = document.getElementById('emp-btn');
-  if (!btn) return;
-  if (empCharges > 0) {
-    btn.style.display = 'flex';
-    btn.textContent = 'EMP x' + empCharges;
-  } else {
-    btn.style.display = 'none';
-  }
-}
+
 
 function loop() {
-  if (isMobile) updateEmpBtn();
+
   update();
   render();
   requestAnimationFrame(loop);
