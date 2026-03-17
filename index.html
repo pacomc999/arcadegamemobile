@@ -125,19 +125,19 @@ canvas { display:block; border:1px solid #0c1b2b;
 <div id="mobile-overlay" style="display:none; position:fixed; inset:0; pointer-events:none; z-index:5;">
 
   <!-- LEFT joystick — fixed position bottom-left -->
-  <div id="lj-base" style="position:absolute; bottom:60px; left:60px; width:110px; height:110px; border-radius:50%; border:2px solid rgba(79,213,255,0.35); background:rgba(0,8,22,0.45); transform:translate(-50%,50%); pointer-events:auto; touch-action:none;">
-    <div id="lj-nub" style="position:absolute; width:44px; height:44px; border-radius:50%; background:rgba(79,213,255,0.5); top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none;"></div>
+  <div id="lj-base" style="position:absolute; bottom:80px; left:90px; width:165px; height:165px; border-radius:50%; border:2px solid rgba(79,213,255,0.35); background:rgba(0,8,22,0.45); transform:translate(-50%,50%); pointer-events:auto; touch-action:none;">
+    <div id="lj-nub" style="position:absolute; width:66px; height:66px; border-radius:50%; background:rgba(79,213,255,0.5); top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none;"></div>
   </div>
 
   <!-- RIGHT joystick — fixed position bottom-right -->
-  <div id="rj-base" style="position:absolute; bottom:60px; right:60px; width:110px; height:110px; border-radius:50%; border:2px solid rgba(255,0,85,0.35); background:rgba(0,8,22,0.45); transform:translate(50%,50%); pointer-events:auto; touch-action:none;">
-    <div id="rj-nub" style="position:absolute; width:44px; height:44px; border-radius:50%; background:rgba(255,0,85,0.45); top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none;"></div>
+  <div id="rj-base" style="position:absolute; bottom:80px; right:90px; width:165px; height:165px; border-radius:50%; border:2px solid rgba(255,0,85,0.35); background:rgba(0,8,22,0.45); transform:translate(50%,50%); pointer-events:auto; touch-action:none;">
+    <div id="rj-nub" style="position:absolute; width:66px; height:66px; border-radius:50%; background:rgba(255,0,85,0.45); top:50%; left:50%; transform:translate(-50%,-50%); pointer-events:none;"></div>
   </div>
 
 
 
   <!-- Fullscreen button — top right -->
-  <div id="fs-btn" style="position:absolute; top:10px; right:10px; padding:6px 12px; border:1px solid #0b2d44; background:rgba(0,0,0,0.5); color:#7be1ff; font-family:'Share Tech Mono',monospace; font-size:11px; border-radius:4px; pointer-events:auto; user-select:none;">⛶ FS</div>
+  <div id="fs-btn" style="position:absolute; top:10px; right:10px; padding:8px 14px; border:1px solid #0b2d44; background:rgba(0,0,0,0.6); color:#7be1ff; font-family:'Share Tech Mono',monospace; font-size:13px; border-radius:4px; pointer-events:auto; user-select:none;">[ ]</div>
 </div>
 
 <script>
@@ -1616,7 +1616,7 @@ function enableMobileControls() {
   const rjNub  = document.getElementById('rj-nub');
 
   const fsBtn  = document.getElementById('fs-btn');
-  const MAXR   = 33, DEAD = 8;
+  const MAXR   = 50, DEAD = 10;
 
   // Get centre of a joystick base element in page coords
   function baseCenter(el) {
@@ -1701,27 +1701,23 @@ function enableMobileControls() {
 
 
   // Fullscreen button
-  fsBtn.addEventListener('touchstart', function(e) {
-    e.preventDefault();
+  function toggleFS() {
     const el = document.documentElement;
-    if (!document.fullscreenElement) {
-      (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen).call(el);
-      fsBtn.textContent = '✕ FS';
+    const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
+    if (!isFS) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+      if (req) req.call(el).catch(function(){});
+      fsBtn.textContent = '[X]';
     } else {
-      (document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen).call(document);
-      fsBtn.textContent = '⛶ FS';
+      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+      if (exit) exit.call(document).catch(function(){});
+      fsBtn.textContent = '[ ]';
     }
-  }, { passive:false });
-  fsBtn.addEventListener('click', function() {
-    const el = document.documentElement;
-    if (!document.fullscreenElement) {
-      (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen).call(el);
-      fsBtn.textContent = '✕ FS';
-    } else {
-      (document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen).call(document);
-      fsBtn.textContent = '⛶ FS';
-    }
-  });
+  }
+  fsBtn.addEventListener('touchstart', function(e){ e.preventDefault(); toggleFS(); }, { passive:false });
+  fsBtn.addEventListener('click', toggleFS);
+  document.addEventListener('fullscreenchange',     function(){ fsBtn.textContent = document.fullscreenElement        ? '[X]' : '[ ]'; });
+  document.addEventListener('webkitfullscreenchange',function(){ fsBtn.textContent = document.webkitFullscreenElement ? '[X]' : '[ ]'; });
 
   // Make weapon bar tappable
   document.getElementById('weapon-bar').style.pointerEvents = 'auto';
@@ -1730,11 +1726,6 @@ function enableMobileControls() {
   // On any touch: resume AudioContext if suspended (mobile browsers require gesture)
   document.addEventListener('touchstart', function resumeAudio() {
     if (musicCtx && musicCtx.state === 'suspended') musicCtx.resume();
-    // Also try fullscreen on first touch
-    const el = document.documentElement;
-    if (!document.fullscreenElement) {
-      (el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||function(){}).call(el);
-    }
   }, { passive: true });
 }
 
